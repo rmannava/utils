@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# fzf preview helper: render images with chafa, everything else with bat.
+#
+# Usage (e.g. in FZF_DEFAULT_OPTS):
+#   --preview 'fzf-preview {}'
+#
+# Images use chafa's symbols (glyph) mode rather than kitty/sixel
+# graphics: glyphs are plain coloured text, so fzf's redrawing preview
+# pane handles them cleanly, whereas graphics layers persist and smear
+# across redraws.
+
+# check if it's a directory
+if [[ -d $1 ]]; then
+    exec ls --color=always -1 -- "$1"
+fi
+
+# fzf sets the preview pane size; fall back to 80x25 outside fzf.
+# Without this, chafa sizes to the whole terminal and fzf clips it.
+cols=${FZF_PREVIEW_COLUMNS:-80}
+lines=${FZF_PREVIEW_LINES:-25}
+
+case "$(file --mime-type -b -- "$1")" in
+    image/*)
+        # image
+        exec chafa -f symbols --size="${cols}x${lines}" -- "$1"
+        ;;
+    *)
+        # everything else
+        exec bat --color=always -- "$1"
+        ;;
+esac
